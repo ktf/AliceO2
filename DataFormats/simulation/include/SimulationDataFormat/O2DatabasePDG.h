@@ -344,7 +344,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1010010030;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiHyperTriton", "AntiHyperTriton", 2.991134, kFALSE,
-                    2.5e-15, 3, "Ion", ionCode);
+                    2.5e-15, -3, "Ion", ionCode);
   }
 
   //hyper hydrogen 4 ground state
@@ -357,7 +357,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1010010040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiHyperhydrog4", "AntiHyperhydrog4", 3.922434, kFALSE,
-                    2.5e-15, 3, "Ion", ionCode);
+                    2.5e-15, -3, "Ion", ionCode);
   }
   //hyper helium 4 ground state
   ionCode = 1010020040;
@@ -369,7 +369,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1010020040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiHyperhelium4", "AntiHyperhelium4", 3.921728, kFALSE,
-                    2.5e-15, 6, "Ion", ionCode);
+                    2.5e-15, -6, "Ion", ionCode);
   }
 
   // Lithium 4 ground state
@@ -382,7 +382,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1000030040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiLithium4", "AntiLithium4", 3.7513, kFALSE,
-                    0.003, 9, "Ion", ionCode);
+                    0.003, -9, "Ion", ionCode);
   }
 
   ionCode = 1010020050;
@@ -394,19 +394,19 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1010020050;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiHyperhelium5", "AntiHyperhelium5", 4.839961, kFALSE,
-                    2.5e-15, 6, "Ion", ionCode);
+                    2.5e-15, -6, "Ion", ionCode);
   }
 
   ionCode = 1020010040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("DoubleHyperhydrogen4", "DoubleHyperhydrogen4", 4.106, kFALSE,
-                    2.5e-15, 6, "Ion", ionCode);
+                    2.5e-15, 3, "Ion", ionCode);
   }
 
   ionCode = -1020010040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("DoubleAntiHyperhydrogen4", "DoubleAntiHyperhydrogen4", 4.106, kFALSE,
-                    2.5e-15, 6, "Ion", ionCode);
+                    2.5e-15, -3, "Ion", ionCode);
   }
 
   // 4-Xi-He
@@ -433,7 +433,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1110020040;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiHyperhelium4sigma", "AntiHyperhelium4sigma", 3.995, kFALSE,
-                    2.5e-15, 6, "Ion", ionCode);
+                    2.5e-15, -6, "Ion", ionCode);
   }
 
   ionCode = 1010000020;
@@ -481,7 +481,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1020010020;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiXi0Proton", "AntiXi0Proton", 2.248, kFALSE,
-                    5e-15, 3, "Ion", ionCode);
+                    5e-15, -3, "Ion", ionCode);
   }
 
   ionCode = 1030000020;
@@ -505,13 +505,13 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1030010020;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiOmegaNeutron", "AntiOmegaNeutron", 2.472, kFALSE,
-                    0.003, 3, "Special", ionCode);
+                    0.003, -3, "Special", ionCode);
   }
 
   ionCode = 1060020020;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("OmegaOmega", "OmegaOmega", 3.343, kFALSE,
-                    8.01e-15, 6, "Special", ionCode);
+                    8.01e-15, -6, "Special", ionCode);
   }
 
   ionCode = -1060020020;
@@ -529,7 +529,7 @@ inline void O2DatabasePDG::addALICEParticles(TDatabasePDG* db, double monopoleMa
   ionCode = -1010010021;
   if (!db->GetParticle(ionCode)) {
     db->AddParticle("AntiLambda1405Proton", "AntiLambda1405Proton", 2.295, kFALSE,
-                    0.05, 3, "Special", ionCode);
+                    0.05, -3, "Special", ionCode);
   }
 
   ionCode = 1020000021;
