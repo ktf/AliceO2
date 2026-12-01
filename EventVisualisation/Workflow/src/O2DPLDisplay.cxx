@@ -245,7 +245,7 @@ void O2DPLDisplaySpec::endOfStream(EndOfStreamContext& ec)
 void O2DPLDisplaySpec::updateTimeDependentParams(ProcessingContext& pc)
 {
   o2::base::GRPGeomHelper::instance().checkUpdates(pc);
-  static bool initOnceDone = false;
+  auto& initOnceDone = mInitOnceDone;
   mTPCVDriftHelper.extractCCDBInputs(pc);
   if (mTPCVDriftHelper.isUpdated()) {
     mTPCVDriftHelper.acknowledgeUpdate();

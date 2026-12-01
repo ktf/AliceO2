@@ -99,6 +99,7 @@ class O2DPLDisplaySpec : public o2::framework::Task
 
   bool mDisableWrite = false; // skip writing result (for testing performance)
   bool mUseMC = false;
+  bool mInitOnceDone = false;
   bool mEveHostNameMatch;                  // empty or correct hostname
   std::string mJsonPath;                   // folder where files are stored
   std::string mExt;                        // extension of created files (".json" or ".root")
