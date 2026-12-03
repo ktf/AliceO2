@@ -14,6 +14,7 @@
 #include "AODNative/Errors.h"
 #include "Framework/Logger.h"
 #include <TDirectory.h>
+#include <TError.h>
 #include <TFile.h>
 #include <TGrid.h>
 #include <TGridResult.h>
@@ -22,8 +23,10 @@
 #include <TObjString.h>
 #include <TUrl.h>
 #include <fmt/format.h>
+#include <algorithm>
 #include <chrono>
 #if __has_include(<TJAlienFile.h>)
+#include <TJAlien.h>
 #include <TJAlienFile.h>
 #endif
 
@@ -105,6 +108,24 @@ std::string RootAODInputFile::monitoringDetails() const
   return "";
 }
 
+void connectToGrid()
+{
+  if (gGrid) {
+    return;
+  }
+#if __has_include(<TJAlienFile.h>)
+  // What TGrid::Connect("alien://") does, minus the plugin handler, which starts the interpreter.
+  // So does ROOT's default error handler on the first message (TJAlien prints one), when it
+  // reads Root.ErrorIgnoreLevel through gROOT: set its default, Print, beforehand.
+  if (gErrorIgnoreLevel == kUnset) {
+    gErrorIgnoreLevel = kPrint;
+  }
+  new TJAlien("alien://", "", "", "");
+#else
+  TGrid::Connect("alien://");
+#endif
+}
+
 std::vector<GridReplica> gridReplicas(std::string const& lfn)
 {
   TUrl url(lfn.c_str());
@@ -112,17 +133,39 @@ std::vector<GridReplica> gridReplicas(std::string const& lfn)
     return {};
   }
   if (!gGrid) {
-    TGrid::Connect("alien://");
+    connectToGrid();
   }
   if (!gGrid) {
     return {};
   }
   // As TJAlienFile::Open does for reading.
-  std::unique_ptr<TGridResult> result(gGrid->Command(fmt::format("access read {}", url.GetFile()).c_str()));
+  auto command = fmt::format("access read {}", url.GetFile());
+  std::vector<GridReplica> replicas;
+  auto add = [&replicas](std::string const& pfn, std::string const& envelope, std::string const& se) {
+    if (!pfn.empty() && !envelope.empty() && pfn.find('#') == std::string::npos) {
+      replicas.push_back({pfn + "?&authz=" + envelope, se});
+    }
+  };
+#ifdef TJALIEN_HAS_COMMAND_RAW
+  // Plain strings rather than a TGridResult of TMaps, whose hashing starts the interpreter.
+  if (auto* jalien = dynamic_cast<TJAlien*>(gGrid)) {
+    TJAlien::RawResult results;
+    std::map<std::string, std::string> metadata;
+    jalien->CommandRaw(command.c_str(), results, metadata);
+    for (auto const& entry : results) {
+      auto value = [&entry](std::string const& key) -> std::string {
+        auto it = std::ranges::find(entry, key, &std::pair<std::string, std::string>::first);
+        return it != entry.end() ? it->second : "";
+      };
+      add(value("url"), value("envelope"), value("se"));
+    }
+    return replicas;
+  }
+#endif
+  std::unique_ptr<TGridResult> result(gGrid->Command(command.c_str()));
   if (!result) {
     return {};
   }
-  std::vector<GridReplica> replicas;
   for (auto* object : *result) {
     auto* map = dynamic_cast<TMap*>(object);
     if (!map) {
@@ -132,12 +175,7 @@ std::vector<GridReplica> gridReplicas(std::string const& lfn)
       auto* v = map->GetValue(key);
       return v ? v->GetName() : "";
     };
-    auto pfn = value("url");
-    auto envelope = value("envelope");
-    if (pfn.empty() || envelope.empty() || pfn.find('#') != std::string::npos) {
-      continue;
-    }
-    replicas.push_back({pfn + "?&authz=" + envelope, value("se")});
+    add(value("url"), value("envelope"), value("se"));
   }
   return replicas;
 }
@@ -157,6 +195,7 @@ std::shared_ptr<AODInputFile> openNativeAOD(std::string const& filename, RootObj
   // is retried and then continues on the next replica (FailoverByteSource).
   std::vector<o2::aod::native::Replica> list;
   for (auto const& replica : replicas) {
+    LOGP(debug, "Replica of \"{}\": {} {}", filename, replica.se, replica.url.substr(0, replica.url.find("?&authz=")));
     list.push_back({replica.url, replica.se});
   }
   auto source = o2::aod::native::ByteSource::openReplicas(std::move(list), options, [filename](std::string const& message) {

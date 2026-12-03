@@ -17,12 +17,13 @@
 // #define GPUCA_CADEBUG_ENABLED
 
 #include "GPUCommonDef.h"
-#include "GPUDef.h"
 
 #if !defined(GPUCA_GPUCODE) && (defined(GPUCA_MERGER_BY_MC_LABEL) || defined(GPUCA_CADEBUG_ENABLED) || GPUCA_MERGE_LOOPER_MC)
-#include "AliHLTTPCClusterMCData.h"
 #include "GPUROOTDump.h"
+#include "AliHLTTPCClusterMCData.h"
 #endif
+
+#include "GPUDef.h"
 
 #ifndef GPUCA_GPUCODE_DEVICE
 #include <cstdio>
@@ -59,6 +60,7 @@
 #ifndef GPUCA_GPUCODE
 #include "SimulationDataFormat/ConstMCTruthContainer.h"
 #include "SimulationDataFormat/MCCompLabel.h"
+#include <format>
 #endif
 
 using namespace o2::gpu;
@@ -175,12 +177,13 @@ GPUTPCGMMerger::GPUTPCGMMerger()
 template <class T>
 inline const auto* resolveMCLabels(const o2::dataformats::ConstMCTruthContainerView<o2::MCCompLabel>* a, const AliHLTTPCClusterMCLabel* b)
 {
-  return a;
-}
-template <>
-inline const auto* resolveMCLabels<AliHLTTPCClusterMCLabel>(const o2::dataformats::ConstMCTruthContainerView<o2::MCCompLabel>* a, const AliHLTTPCClusterMCLabel* b)
-{
-  return b;
+  if constexpr (std::is_same_v<T, AliHLTTPCClusterMCLabel>) {
+    return b;
+  } else if constexpr (std::is_same_v<T, o2::dataformats::ConstMCTruthContainerView<o2::MCCompLabel>>) {
+    return a;
+  } else {
+    static_assert(sizeof(T) == 0, "Invalid template");
+  }
 }
 
 template <class T, class S>
@@ -188,21 +191,25 @@ int64_t GPUTPCGMMerger::GetTrackLabelA(const S& trk) const
 {
   GPUTPCGMSectorTrack* sectorTrack = nullptr;
   int32_t nClusters = 0;
-  if constexpr (std::is_same_v<S, GPUTPCGMBorderTrack&>) {
+  if constexpr (std::is_same_v<S, GPUTPCGMBorderTrack>) {
     sectorTrack = &mSectorTrackInfos[trk.TrackID()];
     nClusters = sectorTrack->OrigTrack(this)->NHits();
-  } else {
+  } else if constexpr (std::is_same_v<S, GPUTPCGMMergedTrack>) {
     nClusters = trk.NClusters();
+  } else {
+    static_assert(sizeof(S) == 0, "Invalid template");
   }
   auto acc = GPUTPCTrkLbl<false, GPUTPCTrkLbl_ret>(resolveMCLabels<T>(GetConstantMem()->ioPtrs.clustersNative ? GetConstantMem()->ioPtrs.clustersNative->clustersMCTruth : nullptr, GetConstantMem()->ioPtrs.mcLabelsTPC), 0.5f);
   for (int32_t i = 0; i < nClusters; i++) {
     int32_t id;
-    if constexpr (std::is_same_v<S, GPUTPCGMBorderTrack&>) {
+    if constexpr (std::is_same_v<S, GPUTPCGMBorderTrack>) {
       const GPUTPCTracker& tracker = GetConstantMem()->tpcTrackers[sectorTrack->Sector()];
       const GPUTPCHitId& ic = tracker.TrackHits()[sectorTrack->OrigTrack(this)->FirstHitID() + i];
       id = tracker.Data().ClusterDataIndex(tracker.Data().Row(ic.RowIndex()), ic.HitIndex()) + GetConstantMem()->ioPtrs.clustersNative->clusterOffset[sectorTrack->Sector()][0];
-    } else {
+    } else if constexpr (std::is_same_v<S, GPUTPCGMMergedTrack>) {
       id = mClusters[trk.FirstClusterRef() + i].num;
+    } else {
+      static_assert(sizeof(S) == 0, "Invalid template");
     }
     acc.addLabel(id);
   }
@@ -363,11 +370,9 @@ void GPUTPCGMMerger::PrintMergeGraph(const GPUTPCGMSectorTrack* trk, std::ostrea
     while (nextId >= 0) {
       GPUTPCGMSectorTrack* trk2 = &mSectorTrackInfos[nextId];
       if (trk != trk2 && (trk2->PrevNeighbour() >= 0 || trk2->NextNeighbour() >= 0)) {
-        out << "   (TRACK TREE INVALID!!! " << trk2->PrevNeighbour() << " <-- " << nextId << " --> " << trk2->NextNeighbour() << ")   ";
+        out << std::format("   (TRACK TREE INVALID!!! {} <-- {} --> {})   ", trk2->PrevNeighbour(), nextId, trk2->NextNeighbour());
       }
-      char tmp[128];
-      snprintf(tmp, 128, " %s%5d(%5.2f)", trk2 == orgTrack ? "!" : " ", nextId, trk2->QPt());
-      out << tmp;
+      out << std::format(" {}{:5d}({:5.2f})", trk2 == orgTrack ? "!" : " ", nextId, trk2->QPt());
       nextId = trk2->NextSegmentNeighbour();
     }
     out << "\n";

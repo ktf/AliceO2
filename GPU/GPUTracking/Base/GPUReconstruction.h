@@ -140,7 +140,7 @@ class GPUReconstruction
 
   // Global steering functions
   template <class T, typename... Args>
-  T* AddChain(Args... args);
+  T* AddChain(Args&&... args);
 
   int32_t Init();
   int32_t Finalize();
@@ -389,7 +389,6 @@ class GPUReconstruction
 
   // Management for GPUProcessors
   struct ProcessorData {
-    ProcessorData(GPUProcessor* p, void (GPUProcessor::*r)(), void (GPUProcessor::*i)(), void (GPUProcessor::*d)(const GPUTrackingInOutPointers&)) : proc(p), RegisterMemoryAllocation(r), InitializeProcessor(i), SetMaxData(d) {}
     GPUProcessor* proc;
     void (GPUProcessor::*RegisterMemoryAllocation)();
     void (GPUProcessor::*InitializeProcessor)();
@@ -403,12 +402,13 @@ class GPUReconstruction
     std::vector<uint16_t> res;
   };
   std::unordered_map<GPUMemoryReuse::ID, MemoryReuseMeta> mMemoryReuse1to1;
-  std::vector<std::tuple<void*, void*, size_t, size_t, uint64_t>> mNonPersistentMemoryStack; // hostPoolAddress, devicePoolAddress, individualAllocationCount, directIndividualAllocationCound, tag
+  struct NonPersistentMemoryState;
+  std::vector<NonPersistentMemoryState> mNonPersistentMemoryStack;
   std::vector<GPUMemoryResource*> mNonPersistentIndividualAllocations;
   std::vector<std::unique_ptr<char[], alignedDefaultBufferDeleter>> mNonPersistentIndividualDirectAllocations;
   std::vector<std::unique_ptr<char[], alignedDefaultBufferDeleter>> mDirectMemoryChunks;
   std::vector<std::unique_ptr<char[], alignedDefaultBufferDeleter>> mVolatileChunks;
-  std::atomic_flag mMemoryMutex = ATOMIC_FLAG_INIT;
+  std::atomic_flag mMemoryMutex;
 
   std::unique_ptr<GPUReconstructionPipelineContext> mPipelineContext;
 
@@ -445,10 +445,10 @@ class GPUReconstruction
 };
 
 template <class T, typename... Args>
-inline T* GPUReconstruction::AddChain(Args... args)
+inline T* GPUReconstruction::AddChain(Args&&... args)
 {
-  mChains.emplace_back(new T(this, args...));
-  return (T*)mChains.back().get();
+  std::unique_ptr<T> chain(new T(this, std::forward<Args>(args)...)); // Not make_unique: the chain constructors are protected
+  return (T*)mChains.emplace_back(std::move(chain)).get();
 }
 
 template <class T>
