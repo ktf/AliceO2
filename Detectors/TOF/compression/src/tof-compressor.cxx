@@ -117,7 +117,9 @@ WorkflowSpec defineDataProcessing(ConfigContext const& cfgc)
         {"tof-compressor-conet-mode", VariantType::Bool, false, {"Decoder CONET flag"}},
         {"tof-compressor-decoder-verbose", VariantType::Bool, false, {"Decoder verbose flag"}},
         {"tof-compressor-encoder-verbose", VariantType::Bool, false, {"Encoder verbose flag"}},
-        {"tof-compressor-checker-verbose", VariantType::Bool, false, {"Checker verbose flag"}}}});
+        {"tof-compressor-checker-verbose", VariantType::Bool, false, {"Checker verbose flag"}}},
+      // With a DPL thread pool, a compressor for each stream, compressing a TF each at once.
+      .labels = {{"per-stream"}}});
     idevice++;
   }
 
