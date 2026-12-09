@@ -82,7 +82,9 @@ DataProcessorSpec getEntropyDecoderSpec(int verbosity, unsigned int sspec, const
             OutputSpec{{"trigger"}, "TPC", "TRIGGERWORDS", 0, Lifetime::Timeframe},
             OutputSpec{{"ctfrep"}, "TPC", "CTFDECREP", 0, Lifetime::Timeframe}},
     AlgorithmSpec{adaptFromTask<EntropyDecoderSpec>(verbosity, ctfdictOpt)},
-    Options{{"ans-version", VariantType::String, {"version of ans entropy coder implementation to use"}}}};
+    Options{{"ans-version", VariantType::String, {"version of ans entropy coder implementation to use"}}},
+    // With a DPL thread pool, a decoder for each stream, decoding a TF each at once.
+    .labels = {{"per-stream"}}};
 }
 } // namespace tpc
 } // namespace o2
