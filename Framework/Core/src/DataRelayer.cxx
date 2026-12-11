@@ -255,8 +255,10 @@ DataRelayer::ActivityStats DataRelayer::processDanglingInputs(std::vector<Expira
       activity.expiredSlots++;
 
       mTimesliceIndex.markAsDirty(slot, true);
-      assert((part | get_header{0}) != nullptr);
-      assert((part | get_payload{0, 0}) != nullptr);
+      // `part` was taken before the append and still has the old count.
+      auto freshPart = mArenas[ti].cell(routeIdx);
+      assert((freshPart | get_header{0}) != nullptr);
+      assert((freshPart | get_payload{0, 0}) != nullptr);
     }
   }
   LOGP(debug, "DataRelayer::processDanglingInputs headerPresent:{}, payloadPresent:{}, noCheckers:{}, badSlot:{}, checkerDenied:{}",
