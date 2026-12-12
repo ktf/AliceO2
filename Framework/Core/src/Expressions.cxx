@@ -481,7 +481,7 @@ Operations createOperations(Filter const& expression)
 
   for (auto it = OperationSpecs.rbegin(); it != OperationSpecs.rend(); ++it) {
     auto type = inferResultType(it->op, it->left, it->right);
-    if (it->type == atype::NA) {
+    if (it->type == atype::NA || (it->op == BasicOp::Division && type == atype::DOUBLE)) {
       it->type = type;
     }
 

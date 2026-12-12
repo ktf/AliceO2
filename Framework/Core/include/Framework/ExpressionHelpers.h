@@ -78,6 +78,7 @@ struct ColumnOperationSpec {
         break;
       case BasicOp::Division:
         type = atype::FLOAT;
+        break;
       default:
         type = atype::NA;
     }
