@@ -988,13 +988,13 @@ std::vector<std::vector<fair::mq::MessagePtr>> DataRelayer::consumeExistingInput
     cachedStateMetrics[cacheId] = CacheEntryStatus::RUNNING;
     // TODO: in the original implementation of the cache, there have been only two messages per entry,
     // check if the 2 above corresponds to the number of messages.
-    for (size_t pi = 0; pi < (cache[cacheId] | count_parts{}); pi++) {
-      auto& header = cache[cacheId] | get_header{pi};
+    for (auto part : cache[cacheId] | walk_parts{}) {
+      auto& header = cache[cacheId][part.headerIdx];
       auto&& newHeader = header->GetTransport()->CreateMessage();
       newHeader->Copy(*header);
       messages[arg].emplace_back(std::move(newHeader));
-      for (size_t ppi = 0; ppi < (cache[cacheId] | get_num_payloads{pi}); ++ppi) {
-        messages[arg].emplace_back(std::move(cache[cacheId] | get_payload{pi, ppi}));
+      for (size_t ppi = 0; ppi < part.nPayloads; ++ppi) {
+        messages[arg].emplace_back(std::move(cache[cacheId][part.payloadIdx + ppi]));
       }
     }
   };
