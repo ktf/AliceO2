@@ -371,6 +371,23 @@ TEST_CASE("GettingConcreteMembers")
   CHECK_THROWS_AS(DataSpecUtils::asConcreteDataDescription(justOriginInputSpec.at(0)).as<std::string>(), RuntimeErrorRef);
 }
 
+TEST_CASE("TwoOriginsAreAnError")
+{
+  using namespace o2::framework::data_matcher;
+  // Two origins ANDed match nothing: no data type can be extracted.
+  InputSpec spec{"x", DataDescriptorMatcher{
+                        DataDescriptorMatcher::Op::And,
+                        OriginValueMatcher{"TST"},
+                        std::make_unique<DataDescriptorMatcher>(
+                          DataDescriptorMatcher::Op::And,
+                          OriginValueMatcher{"ITS"},
+                          std::make_unique<DataDescriptorMatcher>(
+                            DataDescriptorMatcher::Op::Just,
+                            DescriptionValueMatcher{"A"}))}};
+  CHECK_THROWS(DataSpecUtils::asConcreteDataTypeMatcher(spec));
+  CHECK_THROWS(DataSpecUtils::getOptionalDescription(spec));
+}
+
 TEST_CASE("Includes")
 {
   InputSpec concreteInput1{"binding", "TSET", "FOOO", 1, Lifetime::Timeframe};

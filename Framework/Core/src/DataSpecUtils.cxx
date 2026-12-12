@@ -348,7 +348,7 @@ MatcherInfo extractMatcherInfo(DataDescriptorMatcher const& top)
       // In case we find a ContextRef, it means we have
       // a wildcard, so there is not a unique origin.
       if (state.hasOrigin) {
-        state.hasError = false;
+        state.hasError = true;
         return;
       }
       state.hasOrigin = true;
