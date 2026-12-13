@@ -210,7 +210,7 @@ InjectorFunction o2DataModelAdaptor(OutputSpec const& spec, uint64_t startTime, 
   return [spec](TimingInfo&, ServiceRegistryRef const& ref, fair::mq::Parts& parts, ChannelRetriever channelRetriever, size_t newTimesliceId, bool& stop) -> bool {
     auto* device = ref.get<RawDeviceService>().device();
     for (int i = 0; i < parts.Size() / 2; ++i) {
-      auto dh = o2::header::get<DataHeader*>(parts.At(i * 2)->GetData());
+      auto dh = o2::header::get<DataHeader*>(parts.At(i * 2)->GetData(), parts.At(i * 2)->GetSize());
 
       DataProcessingHeader dph{newTimesliceId, 0};
       o2::header::Stack headerStack{*dh, dph};
@@ -279,8 +279,8 @@ void injectMissingData(fair::mq::Device& device, fair::mq::Parts& parts, std::ve
   for (int msgidx = 0; msgidx < parts.Size(); msgidx += 2) {
     bool allFound = true;
     int addToSize = -1;
-    const auto dh = o2::header::get<DataHeader*>(parts.At(msgidx)->GetData());
-    auto const sih = o2::header::get<SourceInfoHeader*>(parts.At(msgidx)->GetData());
+    const auto dh = o2::header::get<DataHeader*>(parts.At(msgidx)->GetData(), parts.At(msgidx)->GetSize());
+    auto const sih = o2::header::get<SourceInfoHeader*>(parts.At(msgidx)->GetData(), parts.At(msgidx)->GetSize());
     if (sih != nullptr) {
       hassih = true;
       continue;
@@ -304,7 +304,7 @@ void injectMissingData(fair::mq::Device& device, fair::mq::Parts& parts, std::ve
     }
     // Copy the DataProcessingHeader from the first message.
     if (dph == nullptr) {
-      dph = o2::header::get<DataProcessingHeader*>(parts.At(msgidx)->GetData());
+      dph = o2::header::get<DataProcessingHeader*>(parts.At(msgidx)->GetData(), parts.At(msgidx)->GetSize());
       for (size_t pi = 0; pi < present.size(); ++pi) {
         if (routes[pi].timeslice != (dph->startTime % routes[pi].maxTimeslices)) {
           ignored[pi] = true;
@@ -777,7 +777,7 @@ DataProcessorSpec specifyExternalFairMQDeviceProxy(char const* name,
         if (inputs.At(msgidx * 2).get() == nullptr) {
           continue;
         }
-        auto const sih = o2::header::get<SourceInfoHeader*>(inputs.At(msgidx * 2)->GetData());
+        auto const sih = o2::header::get<SourceInfoHeader*>(inputs.At(msgidx * 2)->GetData(), inputs.At(msgidx * 2)->GetSize());
         if (sih != nullptr && sih->state == InputChannelState::Completed) {
           count++;
         }
@@ -881,7 +881,7 @@ DataProcessorSpec specifyExternalFairMQDeviceProxy(char const* name,
           // Populate TimingInfo from the first message
           unsigned int nReceived = parts.Size();
           if (nReceived != 0) {
-            auto const dh = o2::header::get<DataHeader*>(parts.At(0)->GetData());
+            auto const dh = o2::header::get<DataHeader*>(parts.At(0)->GetData(), parts.At(0)->GetSize());
             auto& timingInfo = ctx.services().get<TimingInfo>();
             if (dh != nullptr) {
               if (currentRunNumber != -1 && dh->runNumber != 0 && dh->runNumber != currentRunNumber) {
@@ -895,7 +895,7 @@ DataProcessorSpec specifyExternalFairMQDeviceProxy(char const* name,
               timingInfo.firstTForbit = dh->firstTForbit;
               timingInfo.tfCounter = dh->tfCounter;
             }
-            auto const dph = o2::header::get<DataProcessingHeader*>(parts.At(0)->GetData());
+            auto const dph = o2::header::get<DataProcessingHeader*>(parts.At(0)->GetData(), parts.At(0)->GetSize());
             if (dph != nullptr) {
               timingInfo.timeslice = dph->startTime;
               timingInfo.creation = dph->creation;
