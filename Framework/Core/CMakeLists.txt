@@ -69,6 +69,8 @@ o2_add_library(Framework
                        src/DataProcessor.cxx
                        src/DataRelayer.cxx
                        src/SlotArena.cxx
+                       src/CompletedSlots.cxx
+                       src/OutboundQueue.cxx
                        src/DataRelayerHelpers.cxx
                        src/DataSpecUtils.cxx
                        src/DeviceConfigInfo.cxx
@@ -262,6 +264,8 @@ add_executable(o2-test-framework-core
               test/test_RootConfigParamHelpers.cxx
               test/test_ResourcesMonitoringHelpers.cxx
               test/test_Services.cxx
+              test/test_CompletedSlots.cxx
+              test/test_OutboundQueue.cxx
               test/test_SlotArena.cxx
               test/test_StringHelpers.cxx
               test/test_StaticFor.cxx
