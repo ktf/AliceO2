@@ -169,7 +169,12 @@ void RootFile::listAhead(std::string const& df)
       requests.push_back({offset, len, bytes.data()});
     }
     if (!requests.empty()) {
-      mSource->readvInto(requests);
+      try {
+        mSource->readvInto(requests);
+      } catch (...) {
+        mAhead.clear(); // the zero-filled buffers would later be parsed as empty directories
+        throw;
+      }
     }
   };
   // The directory records of this DF and of the next ones, in read order.
@@ -263,7 +268,7 @@ std::vector<std::string> RootFile::dataFrames()
   auto parents = readStringMap("parentFiles");
   if (!parents.empty()) {
     // Process DFs grouped by parent file, to avoid swapping between files.
-    // DataInputDirector uses an unstable sort here; ties are kept in numeric order.
+    // Ties are in numeric order, as in DataInputDirector.
     auto parentOf = [&parents](uint64_t n) -> std::string const& {
       static const std::string none;
       auto it = parents.find("DF_" + std::to_string(n));
